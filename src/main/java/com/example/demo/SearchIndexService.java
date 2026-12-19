@@ -1,0 +1,92 @@
+
+package com.example.demo;
+
+import org.springframework.stereotype.Service;
+import org.springframework.boot.CommandLineRunner;
+import java.util.*;
+
+@Service
+public class SearchIndexService implements CommandLineRunner {
+
+    private final Map<String, Set<Long>> invertedIndex = new HashMap<>();
+
+    private final ProductRepository productRepository;
+
+    public SearchIndexService(ProductRepository productRepository) {
+        this.productRepository = productRepository;
+    }
+
+    // Add product to the inverted index
+    public void indexProduct(Product product) {
+
+        // Remove old entries first, if this product was already indexed
+        removeProduct(product.getId());
+
+        String text = product.getName() + " "
+                + product.getBrand() + " "
+                + product.getCategory() + " "
+                + product.getDescription();
+
+        String[] words = text.toLowerCase().split("\\W+");
+
+        for (String word : words) {
+
+            if (word.isBlank()) {
+                continue;
+            }
+
+            invertedIndex
+                    .computeIfAbsent(word, key -> new HashSet<>())
+                    .add(product.getId());
+        }
+    }
+
+    // Remove product from the inverted index
+    public void removeProduct(Long productId) {
+
+        if (productId == null) {
+            return;
+        }
+
+        Iterator<Map.Entry<String, Set<Long>>> iterator =
+                invertedIndex.entrySet().iterator();
+
+        while (iterator.hasNext()) {
+
+            Map.Entry<String, Set<Long>> entry = iterator.next();
+
+            entry.getValue().remove(productId);
+
+            // Remove words that no longer belong to any product
+            if (entry.getValue().isEmpty()) {
+                iterator.remove();
+            }
+        }
+    }
+
+    // Search products using a keyword
+    public Set<Long> search(String keyword) {
+
+        String word = keyword.toLowerCase().trim();
+
+        return invertedIndex.getOrDefault(word, Collections.emptySet());
+    }
+
+    // Build index when application starts
+    @Override
+    public void run(String... args) {
+
+        System.out.println("Building Product Search Index...");
+
+        List<Product> products = productRepository.findAll();
+
+        System.out.println("Products fetched: " + products.size());
+
+        for (Product product : products) {
+            indexProduct(product);
+            System.out.println("Indexed: " + product.getName());
+        }
+
+        System.out.println("Indexed " + products.size() + " products!");
+    }
+}
