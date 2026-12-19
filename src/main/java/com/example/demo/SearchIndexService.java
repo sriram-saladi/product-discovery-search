@@ -65,12 +65,31 @@ public class SearchIndexService implements CommandLineRunner {
     }
 
     // Search products using a keyword
-    public Set<Long> search(String keyword) {
+    
+public Set<Long> search(String keyword) {
 
-        String word = keyword.toLowerCase().trim();
+    String[] words = keyword.toLowerCase().trim().split("\\W+");
 
-        return invertedIndex.getOrDefault(word, Collections.emptySet());
+    Set<Long> result = null;
+
+    for (String word : words) {
+
+        if (word.isBlank()) {
+            continue;
+        }
+
+        Set<Long> matchingProducts =
+                invertedIndex.getOrDefault(word, Collections.emptySet());
+
+        if (result == null) {
+            result = new HashSet<>(matchingProducts);
+        } else {
+            result.retainAll(matchingProducts);
+        }
     }
+
+    return result == null ? Collections.emptySet() : result;
+}
 
     // Build index when application starts
     @Override
