@@ -11,13 +11,16 @@ public class ProductService {
 
     private final ProductRepository productRepository;
     private final SearchIndexService searchIndexService;
+    private final TrieService trieService;
 
     public ProductService(
             ProductRepository productRepository,
-            SearchIndexService searchIndexService) {
+            SearchIndexService searchIndexService,
+            TrieService trieService) {
 
         this.productRepository = productRepository;
         this.searchIndexService = searchIndexService;
+        this.trieService = trieService;
     }
 
     // Search products using custom inverted index
@@ -28,12 +31,13 @@ public class ProductService {
         return productRepository.findAllById(productIds);
     }
 
-    // Create product and update search index
+    // Create product and update both indexes
     public Product saveProduct(Product product) {
 
         Product savedProduct = productRepository.save(product);
 
         searchIndexService.indexProduct(savedProduct);
+        trieService.indexProduct(savedProduct);
 
         return savedProduct;
     }
@@ -48,7 +52,7 @@ public class ProductService {
         return productRepository.findById(id).orElse(null);
     }
 
-    // Update product and refresh search index
+    // Update product and refresh both indexes
     public Optional<Product> updateProduct(Long id, Product updatedProduct) {
 
         return productRepository.findById(id)
@@ -60,16 +64,18 @@ public class ProductService {
                     Product savedProduct = productRepository.save(updatedProduct);
 
                     searchIndexService.indexProduct(savedProduct);
+                    trieService.indexProduct(savedProduct);
 
                     return savedProduct;
                 });
     }
 
-    // Delete product and remove it from search index
+    // Delete product and remove it from both indexes
     public void deleteProduct(Long id) {
 
         productRepository.deleteById(id);
 
         searchIndexService.removeProduct(id);
+        trieService.removeProduct(id);
     }
 }
