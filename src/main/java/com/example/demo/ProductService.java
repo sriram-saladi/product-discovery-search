@@ -2,9 +2,9 @@
 package com.example.demo;
 
 import org.springframework.stereotype.Service;
+
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 @Service
 public class ProductService {
@@ -12,32 +12,34 @@ public class ProductService {
     private final ProductRepository productRepository;
     private final SearchIndexService searchIndexService;
     private final TrieService trieService;
+    private final BM25Service bm25Service;
 
     public ProductService(
             ProductRepository productRepository,
             SearchIndexService searchIndexService,
-            TrieService trieService) {
+            TrieService trieService,
+            BM25Service bm25Service) {
 
         this.productRepository = productRepository;
         this.searchIndexService = searchIndexService;
         this.trieService = trieService;
+        this.bm25Service = bm25Service;
     }
 
-    // Search products using custom inverted index
-    public List<Product> searchProducts(String keyword) {
+    // Search and rank products using BM25
+    public List<SearchResult> searchProducts(String keyword) {
 
-        Set<Long> productIds = searchIndexService.search(keyword);
-
-        return productRepository.findAllById(productIds);
+        return bm25Service.searchWithScores(keyword);
     }
 
-    // Create product and update both indexes
+    // Create product and update all indexes
     public Product saveProduct(Product product) {
 
         Product savedProduct = productRepository.save(product);
 
         searchIndexService.indexProduct(savedProduct);
         trieService.indexProduct(savedProduct);
+        bm25Service.indexProduct(savedProduct);
 
         return savedProduct;
     }
@@ -52,30 +54,36 @@ public class ProductService {
         return productRepository.findById(id).orElse(null);
     }
 
-    // Update product and refresh both indexes
-    public Optional<Product> updateProduct(Long id, Product updatedProduct) {
+    // Update product and refresh all indexes
+    public Optional<Product> updateProduct(
+            Long id, Product updatedProduct) {
 
         return productRepository.findById(id)
                 .map(existingProduct -> {
 
                     updatedProduct.setId(id);
-                    updatedProduct.setCreatedAt(existingProduct.getCreatedAt());
+                    updatedProduct.setCreatedAt(
+                            existingProduct.getCreatedAt()
+                    );
 
-                    Product savedProduct = productRepository.save(updatedProduct);
+                    Product savedProduct =
+                            productRepository.save(updatedProduct);
 
                     searchIndexService.indexProduct(savedProduct);
                     trieService.indexProduct(savedProduct);
+                    bm25Service.indexProduct(savedProduct);
 
                     return savedProduct;
                 });
     }
 
-    // Delete product and remove it from both indexes
+    // Delete product and remove it from all indexes
     public void deleteProduct(Long id) {
 
         productRepository.deleteById(id);
 
         searchIndexService.removeProduct(id);
         trieService.removeProduct(id);
+        bm25Service.removeProduct(id);
     }
 }

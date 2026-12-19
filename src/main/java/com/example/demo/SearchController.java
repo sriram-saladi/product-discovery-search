@@ -1,3 +1,4 @@
+
 package com.example.demo;
 
 import org.springframework.web.bind.annotation.*;
@@ -14,7 +15,9 @@ public class SearchController {
     }
 
     @GetMapping
-    public List<Product> searchProducts(@RequestParam String q) {
+    public List<SearchResult> searchProducts(
+            @RequestParam String q) {
+
         return productService.searchProducts(q);
     }
 }
