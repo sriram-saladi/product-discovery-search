@@ -2,6 +2,8 @@
 package com.example.demo;
 
 import org.springframework.stereotype.Service;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.cache.annotation.CacheEvict;
 
 import java.util.List;
 import java.util.Optional;
@@ -27,7 +29,18 @@ public class ProductService {
         this.bm25Service = bm25Service;
     }
 
-    // Search, filter, sort and paginate products
+    // Search, filter, sort and paginate products with Redis caching
+    @Cacheable(
+        value = "productSearch",
+        key = "T(java.util.Objects).toString(#keyword) + '_' + " +
+              "T(java.util.Objects).toString(#category) + '_' + " +
+              "T(java.util.Objects).toString(#brand) + '_' + " +
+              "T(java.util.Objects).toString(#minPrice) + '_' + " +
+              "T(java.util.Objects).toString(#maxPrice) + '_' + " +
+              "T(java.util.Objects).toString(#sortBy) + '_' + " +
+              "T(java.util.Objects).toString(#sortDir) + '_' + " +
+              "#page + '_' + #size"
+    )
     public List<SearchResult> searchProducts(
             String keyword,
             String category,
@@ -39,18 +52,15 @@ public class ProductService {
             int page,
             int size) {
 
-        // Validate pagination
         if (page < 0 || size <= 0) {
             throw new IllegalArgumentException(
                     "Page must be 0 or greater and size must be greater than 0"
             );
         }
 
-        // Get BM25 search results
         List<SearchResult> results =
                 bm25Service.searchWithScores(keyword);
 
-        // Apply filters
         List<SearchResult> filteredResults = results.stream()
                 .filter(result -> {
                     Product product = result.getProduct();
@@ -80,7 +90,6 @@ public class ProductService {
                 })
                 .toList();
 
-        // Apply sorting only when requested
         if (sortBy != null && !sortBy.isBlank()) {
 
             Comparator<SearchResult> comparator =
@@ -112,7 +121,6 @@ public class ProductService {
                     .toList();
         }
 
-        // Apply pagination
         int start = page * size;
 
         return filteredResults.stream()
@@ -121,7 +129,8 @@ public class ProductService {
                 .toList();
     }
 
-    // Create product and update all indexes
+    // Create product and clear cached search results
+    @CacheEvict(value = "productSearch", allEntries = true)
     public Product saveProduct(Product product) {
 
         Product savedProduct = productRepository.save(product);
@@ -144,6 +153,7 @@ public class ProductService {
     }
 
     // Update product and refresh all indexes
+    @CacheEvict(value = "productSearch", allEntries = true)
     public Optional<Product> updateProduct(
             Long id, Product updatedProduct) {
 
@@ -167,6 +177,7 @@ public class ProductService {
     }
 
     // Delete product and remove it from all indexes
+    @CacheEvict(value = "productSearch", allEntries = true)
     public void deleteProduct(Long id) {
 
         productRepository.deleteById(id);
