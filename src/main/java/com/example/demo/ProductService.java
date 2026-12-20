@@ -5,6 +5,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.Comparator;
 
 @Service
 public class ProductService {
@@ -26,10 +27,98 @@ public class ProductService {
         this.bm25Service = bm25Service;
     }
 
-    // Search and rank products using BM25
-    public List<SearchResult> searchProducts(String keyword) {
+    // Search, filter, sort and paginate products
+    public List<SearchResult> searchProducts(
+            String keyword,
+            String category,
+            String brand,
+            Double minPrice,
+            Double maxPrice,
+            String sortBy,
+            String sortDir,
+            int page,
+            int size) {
 
-        return bm25Service.searchWithScores(keyword);
+        // Validate pagination
+        if (page < 0 || size <= 0) {
+            throw new IllegalArgumentException(
+                    "Page must be 0 or greater and size must be greater than 0"
+            );
+        }
+
+        // Get BM25 search results
+        List<SearchResult> results =
+                bm25Service.searchWithScores(keyword);
+
+        // Apply filters
+        List<SearchResult> filteredResults = results.stream()
+                .filter(result -> {
+                    Product product = result.getProduct();
+
+                    boolean categoryMatches =
+                            category == null || category.isBlank()
+                            || product.getCategory()
+                                    .equalsIgnoreCase(category);
+
+                    boolean brandMatches =
+                            brand == null || brand.isBlank()
+                            || product.getBrand()
+                                    .equalsIgnoreCase(brand);
+
+                    boolean minPriceMatches =
+                            minPrice == null
+                            || product.getPrice() >= minPrice;
+
+                    boolean maxPriceMatches =
+                            maxPrice == null
+                            || product.getPrice() <= maxPrice;
+
+                    return categoryMatches
+                            && brandMatches
+                            && minPriceMatches
+                            && maxPriceMatches;
+                })
+                .toList();
+
+        // Apply sorting only when requested
+        if (sortBy != null && !sortBy.isBlank()) {
+
+            Comparator<SearchResult> comparator =
+                    switch (sortBy.toLowerCase()) {
+
+                case "price" ->
+                        Comparator.comparingDouble(
+                                result -> result.getProduct().getPrice());
+
+                case "rating" ->
+                        Comparator.comparingDouble(
+                                result -> result.getProduct().getRating());
+
+                case "popularity" ->
+                        Comparator.comparingInt(
+                                result -> result.getProduct().getPopularity());
+
+                default -> throw new IllegalArgumentException(
+                        "Invalid sort field. Use price, rating or popularity."
+                );
+            };
+
+            if ("desc".equalsIgnoreCase(sortDir)) {
+                comparator = comparator.reversed();
+            }
+
+            filteredResults = filteredResults.stream()
+                    .sorted(comparator)
+                    .toList();
+        }
+
+        // Apply pagination
+        int start = page * size;
+
+        return filteredResults.stream()
+                .skip(start)
+                .limit(size)
+                .toList();
     }
 
     // Create product and update all indexes
