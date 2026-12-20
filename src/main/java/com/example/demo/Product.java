@@ -16,6 +16,7 @@ public class Product {
     private String description;
     private String brand;
     private String category;
+    private String imageUrl;
 
     private double price;
     private double rating;
@@ -105,5 +106,12 @@ public LocalDateTime getCreatedAt() {
 
 public void setCreatedAt(LocalDateTime createdAt) {
     this.createdAt = createdAt;
+}
+public String getImageUrl() {
+    return imageUrl;
+}
+
+public void setImageUrl(String imageUrl) {
+    this.imageUrl = imageUrl;
 }
 }
