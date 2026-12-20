@@ -23,7 +23,10 @@ class BM25ServiceTest {
 
     @BeforeEach
     void setUp() {
-        bm25Service = new BM25Service(productRepository);
+       bm25Service = new BM25Service(
+        productRepository,
+        new TypoToleranceService()
+);
     }
 
     @Test

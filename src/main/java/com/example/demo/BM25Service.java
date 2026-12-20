@@ -10,6 +10,7 @@ import java.util.*;
 public class BM25Service implements CommandLineRunner {
 
     private final ProductRepository productRepository;
+    private final TypoToleranceService typoToleranceService;
 
     // Product ID -> word -> frequency
     private final Map<Long, Map<String, Integer>> termFrequencies =
@@ -23,9 +24,13 @@ public class BM25Service implements CommandLineRunner {
     private static final double K1 = 1.5;
     private static final double B = 0.75;
 
-    public BM25Service(ProductRepository productRepository) {
-        this.productRepository = productRepository;
-    }
+    public BM25Service(
+        ProductRepository productRepository,
+        TypoToleranceService typoToleranceService) {
+
+    this.productRepository = productRepository;
+    this.typoToleranceService = typoToleranceService;
+}
 
     // Add or update a product in the BM25 index
     public synchronized void indexProduct(Product product) {
@@ -113,11 +118,33 @@ public synchronized List<SearchResult> searchWithScores(String query) {
         return Collections.emptyList();
     }
 
-    Set<String> queryTerms = new HashSet<>(
-            Arrays.asList(query.toLowerCase().trim().split("\\W+"))
-    );
+    
+Set<String> queryTerms = new HashSet<>(
+        Arrays.asList(query.toLowerCase().trim().split("\\W+"))
+);
 
-    queryTerms.remove("");
+queryTerms.remove("");
+
+// Build vocabulary from indexed products
+Set<String> vocabulary = new HashSet<>();
+
+for (Map<String, Integer> frequencies : termFrequencies.values()) {
+    vocabulary.addAll(frequencies.keySet());
+}
+
+// Correct spelling mistakes
+Set<String> correctedQueryTerms = new HashSet<>();
+
+for (String term : queryTerms) {
+
+    String correctedWord =
+            typoToleranceService.findClosestWord(term, vocabulary);
+
+    correctedQueryTerms.add(correctedWord);
+}
+
+queryTerms = correctedQueryTerms;
+
 
     int totalDocuments = termFrequencies.size();
 
