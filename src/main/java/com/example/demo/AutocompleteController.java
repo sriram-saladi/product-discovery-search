@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 
 @RestController
+@CrossOrigin(origins = "http://localhost:5173")
 @RequestMapping("/api/search")
 public class AutocompleteController {
 
@@ -14,10 +15,8 @@ public class AutocompleteController {
         this.trieService = trieService;
     }
 
-    // Autocomplete API
     @GetMapping("/autocomplete")
     public List<String> autocomplete(@RequestParam String q) {
-
         return trieService.autocomplete(q);
     }
 }

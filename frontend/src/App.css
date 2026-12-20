@@ -47,6 +47,11 @@ body {
   color: #475569;
   text-decoration: none;
   font-weight: 600;
+  transition: color 0.2s;
+}
+
+.navbar a:hover {
+  color: #635bff;
 }
 
 /* Hero */
@@ -72,6 +77,7 @@ body {
 .subtitle {
   color: #64748b;
   font-size: 17px;
+  line-height: 1.5;
 }
 
 /* Search */
@@ -121,6 +127,77 @@ body {
 .search-box button:disabled {
   opacity: 0.6;
   cursor: not-allowed;
+}
+
+/* Autocomplete input wrapper */
+.search-input-wrapper {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.search-input-wrapper input {
+  width: 100%;
+  flex: 1;
+  min-width: 0;
+  padding: 14px 8px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #172033;
+  font-size: 15px;
+}
+
+.search-input-wrapper input:focus-visible {
+  outline: none;
+}
+
+/* Autocomplete dropdown */
+.autocomplete-dropdown {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 0;
+  right: 0;
+  z-index: 1000;
+
+  margin: 0;
+  padding: 6px 0;
+  list-style: none;
+
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+
+  box-shadow: 0 12px 30px rgba(30, 41, 59, 0.14);
+
+  max-height: 280px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+/* Individual suggestions */
+.autocomplete-dropdown li {
+  display: flex;
+  align-items: center;
+
+  text-align: left;
+  padding: 13px 16px;
+
+  color: #172033;
+  font-size: 14px;
+  cursor: pointer;
+
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+/* Hover and keyboard selection */
+.autocomplete-dropdown li:hover,
+.autocomplete-dropdown li.active-suggestion {
+  background-color: #eef2ff;
+  color: #4338ca;
+  font-weight: 600;
 }
 
 /* Products section */
@@ -253,6 +330,56 @@ body {
   font-size: 12px;
 }
 
+/* Search filters */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 25px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+}
+
+.filters input,
+.filters select {
+  flex: 1 1 150px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #dbe1ea;
+  border-radius: 8px;
+  background: white;
+  color: #172033;
+  font-size: 14px;
+}
+
+.filters input:focus,
+.filters select:focus {
+  outline: none;
+  border-color: #635bff;
+}
+
+.filters button {
+  padding: 12px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #635bff;
+  color: white;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.filters button:hover {
+  background: #5048e5;
+}
+
+.filters button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* Footer */
 footer {
   padding: 25px;
@@ -262,7 +389,7 @@ footer {
   font-size: 13px;
 }
 
-/* Responsive design */
+/* Tablet responsive */
 @media (max-width: 850px) {
   .product-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -273,28 +400,81 @@ footer {
   }
 }
 
+/* Mobile responsive */
 @media (max-width: 550px) {
   .product-grid {
     grid-template-columns: 1fr;
   }
 
   .navbar {
+    height: 68px;
     padding: 0 18px;
+  }
+
+  .logo {
+    font-size: 19px;
   }
 
   .navbar nav {
     gap: 15px;
+    font-size: 13px;
   }
 
   .hero {
     padding: 65px 18px;
   }
 
+  .hero h1 {
+    font-size: 36px;
+  }
+
+  .subtitle {
+    font-size: 15px;
+  }
+
+  .search-box {
+    gap: 4px;
+    padding: 6px;
+  }
+
+  .search-box span {
+    padding: 0 6px;
+    font-size: 24px;
+  }
+
+  .search-box input {
+    font-size: 14px;
+  }
+
   .search-box button {
     padding: 13px;
+    font-size: 13px;
+  }
+
+  .autocomplete-dropdown {
+    top: calc(100% + 8px);
+    max-height: 220px;
+  }
+
+  .autocomplete-dropdown li {
+    padding: 12px;
   }
 
   .content {
     padding: 0 16px;
+    margin: 45px auto;
+  }
+
+  .filters {
+    padding: 14px;
+  }
+
+  .filters input,
+  .filters select {
+    flex-basis: 100%;
+  }
+
+  .filters button {
+    flex: 1 1 100%;
   }
 }

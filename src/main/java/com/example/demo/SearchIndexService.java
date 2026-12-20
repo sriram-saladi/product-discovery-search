@@ -3,6 +3,7 @@ package com.example.demo;
 
 import org.springframework.stereotype.Service;
 import org.springframework.boot.CommandLineRunner;
+
 import java.util.*;
 
 @Service
@@ -12,8 +13,14 @@ public class SearchIndexService implements CommandLineRunner {
 
     private final ProductRepository productRepository;
 
-    public SearchIndexService(ProductRepository productRepository) {
+    private final TypoToleranceService typoToleranceService;
+
+    public SearchIndexService(
+            ProductRepository productRepository,
+            TypoToleranceService typoToleranceService) {
+
         this.productRepository = productRepository;
+        this.typoToleranceService = typoToleranceService;
     }
 
     // Add product to the inverted index
@@ -64,32 +71,44 @@ public class SearchIndexService implements CommandLineRunner {
         }
     }
 
-    // Search products using a keyword
-    
-public Set<Long> search(String keyword) {
+    // Search products using typo-tolerant keyword matching
+    public Set<Long> search(String keyword) {
 
-    String[] words = keyword.toLowerCase().trim().split("\\W+");
-
-    Set<Long> result = null;
-
-    for (String word : words) {
-
-        if (word.isBlank()) {
-            continue;
+        if (keyword == null || keyword.isBlank()) {
+            return Collections.emptySet();
         }
 
-        Set<Long> matchingProducts =
-                invertedIndex.getOrDefault(word, Collections.emptySet());
+        String[] words = keyword.toLowerCase().trim().split("\\W+");
 
-        if (result == null) {
-            result = new HashSet<>(matchingProducts);
-        } else {
-            result.retainAll(matchingProducts);
+        Set<Long> result = null;
+
+        for (String word : words) {
+
+            if (word.isBlank()) {
+                continue;
+            }
+
+            // Correct the word if a vocabulary match is within 1 edit
+            String correctedWord = typoToleranceService.findClosestWord(
+                    word,
+                    invertedIndex.keySet()
+            );
+
+            Set<Long> matchingProducts =
+                    invertedIndex.getOrDefault(
+                            correctedWord,
+                            Collections.emptySet()
+                    );
+
+            if (result == null) {
+                result = new HashSet<>(matchingProducts);
+            } else {
+                result.retainAll(matchingProducts);
+            }
         }
+
+        return result == null ? Collections.emptySet() : result;
     }
-
-    return result == null ? Collections.emptySet() : result;
-}
 
     // Build index when application starts
     @Override
